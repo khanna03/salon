@@ -1,0 +1,105 @@
+"Bug ID","Bug Title","Feature","Sprint","Root Cause","Resolution","Status","First Seen","Resolved On","Code Snippet (Before vs After)"
+"BUG_001","Database Connection Error","Backend Setup","Sprint 1","Missing SQLite persistent file path.","Fixed connection string to use salon.db file.","Resolved","10-02-2026","11-02-2026","[Wrong Code]
+const db = new sqlite3.Database(':memory:');
+
+[Correct Code]
+const db = new sqlite3.Database('./salon.db');"
+"BUG_002","JWT Secret Undefined","Authentication","Sprint 1","Environment variable not loaded before token generated.","Imported dotenv package before token creation.","Resolved","12-02-2026","12-02-2026","[Wrong Code]
+const token = jwt.sign({id}, process.env.JWT_SECRET);
+
+[Correct Code]
+require('dotenv').config();
+const token = jwt.sign({id}, process.env.JWT_SECRET);"
+"BUG_003","Password Stored in Plain Text","User Profiles","Sprint 1","Missing bcrypt hashing on user registration API.","Added bcrypt.hash step before database insert.","Resolved","13-02-2026","14-02-2026","[Wrong Code]
+db.run('INSERT INTO users (password) VALUES (?)', [req.body.password]);
+
+[Correct Code]
+const hash = await bcrypt.hash(req.body.password, 10);
+db.run('INSERT INTO users (password) VALUES (?)', [hash]);"
+"BUG_004","Admin Route Leak","Roles","Sprint 1","Middleware not applied to certain admin endpoint routes.","Added verifyAdmin middleware to secure the route.","Resolved","15-02-2026","16-02-2026","[Wrong Code]
+router.get('/admin/users', getUsers);
+
+[Correct Code]
+router.get('/admin/users', verifyAdmin, getUsers);"
+"BUG_005","Unhandled Duplicate Email","User Profiles","Sprint 1","Database constraint error crashes the server instead of 400.","Added try/catch block to send 400 Bad Request.","Resolved","17-02-2026","18-02-2026","[Wrong Code]
+if(err) throw err;
+
+[Correct Code]
+if(err.code === 'SQLITE_CONSTRAINT') return res.status(400).json({error: 'Email exists'});"
+"BUG_006","CORS Policy Blocking UI","Backend Setup","Sprint 1","Not enabling CORS for the React frontend port.","Configured CORS middleware with localhost origin.","Resolved","18-02-2026","19-02-2026","[Wrong Code]
+app.use(cors());
+
+[Correct Code]
+app.use(cors({ origin: 'http://localhost:5173' }));"
+"BUG_007","Missing Token in Request","Authentication","Sprint 1","Header auth token split index was incorrectly mapped.","Changed split from index [0] to [1].","Resolved","20-02-2026","21-02-2026","[Wrong Code]
+const token = req.headers.authorization.split(' ')[0];
+
+[Correct Code]
+const token = req.headers.authorization.split(' ')[1];"
+"BUG_008","404 on User Login","Auth UI","Sprint 1","Wrong API endpoint path called by frontend Axios.","Corrected endpoint path in API calls.","Resolved","22-02-2026","22-02-2026","[Wrong Code]
+axios.post('/api/auth/signin', data);
+
+[Correct Code]
+axios.post('/api/auth/login', data);"
+"BUG_009","Empty Service Array","Services","Sprint 1","Async/await missing on DB query causing undefined vars.","Promisified the DB query execution.","Resolved","23-02-2026","23-02-2026","[Wrong Code]
+const services = db.all('SELECT * FROM services');
+
+[Correct Code]
+const services = await new Promise(resolve => db.all('...', (e, r) => resolve(r)));"
+"BUG_010","UI Crash Mapping State","Services UI","Sprint 1","Initializing service state to null instead of an array.","Changed initial state to [].","Resolved","24-02-2026","24-02-2026","[Wrong Code]
+const [services, setServices] = useState(null);
+
+[Correct Code]
+const [services, setServices] = useState([]);"
+"BUG_011","Past Date Selectable","Calendar","Sprint 2","HTML date picker input missing min attribute.","Added dynamic min date binding to current local date.","Resolved","01-03-2026","02-03-2026","[Wrong Code]
+<input type=""date"" />
+
+[Correct Code]
+<input type=""date"" min={new Date().toISOString().split('T')[0]} />"
+"BUG_012","Time Slot Overlap","Appointments","Sprint 2","Backend lacked SELECT check before inserting booking slots.","Wrapped in transaction and checked existing data footprint.","Resolved","03-03-2026","04-03-2026","[Wrong Code]
+insertBooking(userId, time);
+
+[Correct Code]
+const exists = await checkBooking(time);
+if(!exists) insertBooking(userId, time);"
+"BUG_013","USD Symbol Persists","Currency Localization","Sprint 2","Hardcoded display logic in frontend templates.","Integrated global formatting util with INR setup.","Resolved","05-03-2026","05-03-2026","[Wrong Code]
+return `$${price}`;
+
+[Correct Code]
+return new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'}).format(price);"
+"BUG_014","Table Overflow on Mobile","Dashboards","Sprint 2","Fixed width structure in admin dashboard tables.","Applied dynamic CSS overflow utilities for table rendering.","Resolved","06-03-2026","07-03-2026","[Wrong Code]
+<div className=""table-container"">
+
+[Correct Code]
+<div className=""overflow-x-auto w-full"">"
+"BUG_015","Invalid Date Safari Error","Date Parsing","Sprint 2","Attempted direct parse for YYYY-MM-DD failing arbitrarily.","Adopted parseISO functions for safe formatting.","Resolved","08-03-2026","08-03-2026","[Wrong Code]
+const d = new Date(dateString);
+
+[Correct Code]
+import { parseISO } from 'date-fns';
+const d = parseISO(dateString);"
+"BUG_016","Hanging Session on Auth","Navigation","Sprint 2","Expired tokens throwing 401 exceptions undetected globally.","Hooked Axios interceptors checking 401 explicitly.","Resolved","10-03-2026","11-03-2026","[Wrong Code]
+// No global interceptor
+
+[Correct Code]
+axios.interceptors.response.use(r=>r, err => { if(err.response.status===401) logout(); });"
+"BUG_017","User Deletion Breaks Logs","Dashboard Sync","Sprint 2","INNER JOIN hid bookings connected to voided accounts.","Converted logic mapping gracefully to LEFT JOIN.","Resolved","12-03-2026","13-03-2026","[Wrong Code]
+SELECT * FROM bookings INNER JOIN users ON ...
+
+[Correct Code]
+SELECT * FROM bookings LEFT JOIN users ON ..."
+"BUG_018","Subtotal Calculation NaN","Payments","Sprint 2","Arithmetic addition interpreting payload as strings.","Implemented numeric type casting reliably.","Resolved","14-03-2026","14-03-2026","[Wrong Code]
+const total = price + tax;
+
+[Correct Code]
+const total = parseFloat(price) + parseFloat(tax);"
+"BUG_019","Modal Premature Close","Calendar Events","Sprint 2","Click background bindings propagated into main form logic.","Blocked event propagation on generic forms directly.","Resolved","15-03-2026","15-03-2026","[Wrong Code]
+<div onClick={closeModal}>
+
+[Correct Code]
+<div onClick={(e) => { e.stopPropagation(); closeModal(); }}>"
+"BUG_020","Parallel Notifications","UI Notifications","Sprint 2","Lack of debouncing allowed form resubmission repeatedly.","Locked submission state against concurrent requests natively.","Resolved","16-03-2026","17-03-2026","[Wrong Code]
+const submit = () => { save(); }
+
+[Correct Code]
+const submit = () => { if(isSubmitting) return; setSubmitting(true); save(); }"
